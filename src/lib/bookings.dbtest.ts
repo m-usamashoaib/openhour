@@ -270,7 +270,7 @@ const paidBooking = async (gateway = fakeGateway(), over: Partial<NewBooking> = 
 const pay = (bookingId: string, over: object = {}, opts = {}) =>
   m.recordPayment(
     w.id,
-    { eventId: `evt_${crypto.randomUUID()}`, bookingId, sessionId: `cs_${bookingId}`, paymentId: `pi_${bookingId}`, amountCents: 2000, ...over },
+    { eventId: `evt_${crypto.randomUUID()}`, bookingId, sessionId: `cs_${bookingId}`, paymentId: `pi_${bookingId}`, amountCents: 2000, currency: "usd", ...over },
     { now: NOW + 5 * MINUTE, ...opts },
   );
 
@@ -379,6 +379,11 @@ test("paid after cancelling, for the wrong amount, or for an unknown booking", a
   assert.equal(await pay(two.booking.id, { amountCents: 1 }, { gateway: two.gateway }), "refunding");
   assert.deepEqual([(await stored(two.booking.id)).status, two.gateway.calls.refunds.length], ["expired", 1]);
 
+  // The right number in the wrong currency isn't the right amount.
+  const three = await paidBooking(fakeGateway(), { startsAt: at(80) });
+  assert.equal(await pay(three.booking.id, { currency: "pkr" }, { gateway: three.gateway }), "refunding");
+  assert.deepEqual([(await stored(three.booking.id)).status, three.gateway.calls.refunds.length], ["expired", 1]);
+
   assert.equal(await pay(crypto.randomUUID()), "not_found");
 });
 
@@ -399,7 +404,7 @@ test("a payment can't confirm another business's booking", async () => {
   const other = await testBusiness(t.admin);
   const result = await m.recordPayment(
     other.id,
-    { eventId: "evt_z", bookingId: booking.id, sessionId: "cs", paymentId: "pi", amountCents: 2000 },
+    { eventId: "evt_z", bookingId: booking.id, sessionId: "cs", paymentId: "pi", amountCents: 2000, currency: "usd" },
     { now: NOW, gateway },
   );
   assert.equal(result, "not_found");

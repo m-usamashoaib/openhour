@@ -315,7 +315,7 @@ export async function resumeCheckout(
 
 /* ---------------- Payments ---------------- */
 
-export type Payment = { eventId: string; bookingId: string; sessionId: string; paymentId: string; amountCents: number };
+export type Payment = { eventId: string; bookingId: string; sessionId: string; paymentId: string; amountCents: number; currency: string };
 
 /**
  * A deposit has been paid. Usually that confirms the booking. If the hold ran out first,
@@ -327,8 +327,9 @@ export async function recordPayment(
   { now = Date.now(), gateway = payments() }: Options = {},
 ): Promise<"confirmed" | "refunding" | "duplicate" | "extra" | "not_found"> {
   const outcome = await withTenant(businessId, async (tx) => {
+    const business = await loadBusiness(tx);
     const seen = await loadBooking(tx, p.bookingId);
-    if (!seen) return "not_found" as const;
+    if (!business || !seen) return "not_found" as const;
     await lockStaff(tx, seen.staffId);
     const b = (await loadBooking(tx, p.bookingId, { lock: true }))!;
     // A different payment for a booking that already has one: send that one back and leave
@@ -347,7 +348,8 @@ export async function recordPayment(
            stripe_session_id = coalesce(stripe_session_id, $5) WHERE id = $1`,
         [b.id, status, payment, p.paymentId, p.sessionId],
       );
-    const payable = p.amountCents === b.depositCents && (b.status === "pending" || (b.status === "expired" && b.startsAt > now));
+    const exact = p.amountCents === b.depositCents && p.currency === business.currency;
+    const payable = exact && (b.status === "pending" || (b.status === "expired" && b.startsAt > now));
     if (payable) {
       try {
         await releaseExpiredHolds(tx, [b.staffId], now);

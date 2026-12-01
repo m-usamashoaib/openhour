@@ -15,7 +15,7 @@ export type CheckoutRequest = {
 
 /** The parts of a Stripe event this app acts on. */
 export type PaymentEvent =
-  | { type: "paid"; eventId: string; businessId: string; bookingId: string; sessionId: string; paymentId: string; amountCents: number }
+  | { type: "paid"; eventId: string; businessId: string; bookingId: string; sessionId: string; paymentId: string; amountCents: number; currency: string }
   | { type: "expired"; eventId: string; businessId: string; bookingId: string; sessionId: string }
   | { type: "ignored" };
 
@@ -52,6 +52,9 @@ export function stripeGateway(apiKey: string, webhookSecret: string, apiUrl?: st
             },
           ],
           metadata: { app: "openhour", booking_id: req.bookingId, business_id: req.businessId },
+          // Otherwise Stripe may offer to charge in the visitor's own currency, at its own rate,
+          // and the amount would no longer be the deposit that was agreed.
+          adaptive_pricing: { enabled: false },
           expires_at: Math.floor(req.expiresAt / 1000),
           success_url: `${req.returnUrl}?paid=1`,
           cancel_url: `${req.returnUrl}?unpaid=1`,
@@ -89,7 +92,7 @@ export function stripeGateway(apiKey: string, webhookSecret: string, apiUrl?: st
       const paymentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
       // "completed" can also mean "promised, not paid yet"; only money that has arrived counts.
       if (!settled || session.payment_status !== "paid" || !paymentId) return { type: "ignored" };
-      return { type: "paid", ...base, paymentId, amountCents: session.amount_total ?? 0 };
+      return { type: "paid", ...base, paymentId, amountCents: session.amount_total ?? 0, currency: session.currency ?? "" };
     },
   };
 }

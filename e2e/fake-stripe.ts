@@ -30,6 +30,7 @@ export function startFakeStripe(port: number, webhookUrl: string) {
           payment_status: s.status === "complete" ? "paid" : "unpaid",
           payment_intent: s.status === "complete" ? `pi_${s.id}` : null,
           amount_total: s.amount,
+          currency: "usd",
           metadata: s.metadata,
         },
       },
@@ -57,6 +58,8 @@ export function startFakeStripe(port: number, webhookUrl: string) {
       };
       if (url.pathname === "/v1/checkout/sessions") {
         if (Number(form.get("expires_at")) < Date.now() / 1000 + 30 * 60) return error("expires_at must be at least 30 minutes away");
+        // Left on, real Stripe may charge in the visitor's currency, so the amount wouldn't match.
+        if (form.get("adaptive_pricing[enabled]") !== "false") return error("This app must switch adaptive pricing off");
         const id = `cs_test_${++count}`;
         const s: Session = {
           id,

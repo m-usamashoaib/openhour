@@ -84,6 +84,7 @@ const event = (type: string, over: object = {}) =>
         payment_status: "paid",
         payment_intent: "pi_1",
         amount_total: 2000,
+        currency: "usd",
         metadata: { app: "openhour", booking_id: A, business_id: B },
         ...over,
       },
@@ -101,6 +102,7 @@ test("a genuine payment is understood", () => {
     sessionId: "cs_1",
     paymentId: "pi_1",
     amountCents: 2000,
+    currency: "usd",
   });
   const later = event("checkout.session.async_payment_succeeded");
   assert.equal(gateway.parseWebhook(later, signed(later)).type, "paid");
