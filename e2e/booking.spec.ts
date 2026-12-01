@@ -1,7 +1,10 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { localUrl } from "../scripts/postgres";
-import { APP_URL, CRON_SECRET, DB_PORT, STRIPE_URL } from "./settings";
+import { APP_URL, CRON_SECRET, DB_PORT, LIVE, STRIPE_URL } from "./settings";
+
+/** For tests that use the stand-in Stripe, the database or the job's secret. */
+const localOnly = () => test.skip(Boolean(LIVE), "needs the local test servers");
 
 /** Starts a demo business and returns the address of its booking page. */
 async function startDemo(page: Page): Promise<string> {
@@ -202,6 +205,7 @@ async function toPayment(page: Page, path: string): Promise<{ slot: number; sess
 }
 
 test("paying a deposit confirms the booking, and cancelling in time refunds it", async ({ page, browser }) => {
+  localOnly();
   const path = await startDemo(page);
   const customer = await (await newCustomer(browser)).newPage();
   const { session } = await toPayment(customer, path);
@@ -219,6 +223,7 @@ test("paying a deposit confirms the booking, and cancelling in time refunds it",
 });
 
 test("a slot is held while someone pays, and they can leave and come back to it", async ({ page, browser }) => {
+  localOnly();
   const path = await startDemo(page);
   const customer = await (await newCustomer(browser)).newPage();
   const { slot, session } = await toPayment(customer, path);
@@ -237,6 +242,7 @@ test("a slot is held while someone pays, and they can leave and come back to it"
 });
 
 test("giving up on a deposit frees the slot and closes the payment page", async ({ page, browser }) => {
+  localOnly();
   const path = await startDemo(page);
   const customer = await (await newCustomer(browser)).newPage();
   const { slot, session } = await toPayment(customer, path);
@@ -362,6 +368,7 @@ test("changing day while the last one is still arriving doesn't break the dashbo
     }
   });
   await expect(next).toBeVisible();
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // answers may still be on their way
   expect(errors).toEqual([]);
 });
 
@@ -417,6 +424,7 @@ test("each visitor gets their own business, and can't reach another's", async ({
 });
 
 test("an expired demo stops working everywhere, and is then deleted", async ({ page, browser, request }) => {
+  localOnly();
   const path = await startDemo(page);
   const customer = await (await newCustomer(browser)).newPage();
   await book(customer, path);
@@ -476,6 +484,7 @@ test("another site can't act with the owner's cookie", async ({ page }) => {
 });
 
 test("the Stripe webhook and the scheduled job check who's calling", async ({ request }) => {
+  localOnly();
   const event = JSON.stringify({ id: "evt_forged", type: "checkout.session.completed" });
   expect((await request.post("/api/stripe/webhook", { data: event })).status()).toBe(400);
   expect((await request.post("/api/stripe/webhook", { data: event, headers: { "stripe-signature": "t=1,v1=00" } })).status()).toBe(400);

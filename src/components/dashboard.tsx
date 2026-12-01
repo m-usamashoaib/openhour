@@ -211,16 +211,19 @@ function CalendarTab({ data, loading, date, setDate, today, zone, act, busy }: C
                 .filter((b) => b.staffId === s.id)
                 .map((b) => {
                   const start = minuteOfDay(b.startsAt, zone);
+                  const height = Math.max(((b.endsAt - b.startsAt) / 3_600_000) * ROW - 2, 22);
+                  const oneLine = height < 38; // too short for the service to go underneath
                   return (
-                    <div key={b.id} role="listitem" className="absolute inset-x-1" style={{ top: top(start) + 1, height: Math.max(((b.endsAt - b.startsAt) / 3_600_000) * ROW - 2, 22) }}>
+                    <div key={b.id} role="listitem" className="absolute inset-x-1" style={{ top: top(start) + 1, height }}>
                       <button
                         type="button"
                         onClick={() => setOpenId(b.id)}
-                        className="size-full overflow-hidden rounded-md border-l-4 px-2 py-1 text-left text-xs leading-tight hover:brightness-95"
-                        style={{ borderColor: s.color, background: `${s.color}1f` }}
+                        className={`size-full overflow-hidden rounded-md border-l-4 px-2 text-left text-xs leading-tight hover:brightness-95 ${oneLine ? "truncate" : "py-1"}`}
+                        style={{ borderColor: s.color, background: `color-mix(in srgb, ${s.color} 12%, white)` }}
                       >
                         <span className="font-semibold">{formatTime(b.startsAt, zone)}</span> {b.customerName}
-                        <span className="block truncate text-muted">
+                        <span className={oneLine ? "text-muted" : "block truncate text-muted"}>
+                          {oneLine && " · "}
                           {b.serviceName}
                           {b.status === "pending" && " · awaiting deposit"}
                         </span>

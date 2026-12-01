@@ -4,7 +4,7 @@ Multi-tenant appointment booking for small businesses: a public booking page for
 
 Built with **Next.js 16, TypeScript, PostgreSQL and Stripe (test mode)**.
 
-**👤 Author:** [Muhammad Usama Shoaib](https://m-usamashoaib.github.io)
+**🔗 Live demo:** [openhour-dusky.vercel.app](https://openhour-dusky.vercel.app) · **👤 Author:** [Muhammad Usama Shoaib](https://m-usamashoaib.github.io)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791) ![Stripe](https://img.shields.io/badge/Stripe-test%20mode-635bff) ![License](https://img.shields.io/badge/license-MIT-blue)
 
@@ -57,7 +57,7 @@ CONSTRAINT bookings_no_overlap
 | `npm run test:db` | 74 tests on a real PostgreSQL: tenant isolation, and requests genuinely racing (40 people for one slot, late payments against new bookings, moves against cancellations) |
 | `npm run test:e2e` | 25 browser tests of the production build, with a stand-in Stripe that enforces idempotency keys and sends signed webhooks |
 
-The database tests download a PostgreSQL binary through npm, so there's nothing to install and no Docker. The browser tests use the Edge or Chrome you already have (`E2E_BROWSER=chrome` to choose).
+The database tests download a PostgreSQL binary through npm, so there's nothing to install and no Docker. The browser tests use the Edge or Chrome you already have (`E2E_BROWSER=chrome` to choose). Set `E2E_APP_URL` to run the ones that don't need Stripe or the database against a deployed site.
 
 ## Project structure
 
