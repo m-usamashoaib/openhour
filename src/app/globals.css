@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-ink: #14222e;
+  --color-muted: #566573;
+  --color-paper: #f6f4ef;
+  --color-line: #e2ddd2;
+  --color-line-strong: #c9c2b3;
+  --color-accent: #0b6561;
+  --color-accent-strong: #084c49;
+  --color-accent-soft: #e2f0ee;
+  --color-sun: #b7791f;
+  --color-sun-soft: #fbf1dc;
+  --color-bad: #a4262c;
+  --color-bad-soft: #fbe9e8;
+  --color-ok: #1c7044;
+  --color-ok-soft: #e4f3ea;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-strong;
+  }
+  .btn-plain {
+    @apply border border-line-strong bg-white text-ink hover:border-ink;
+  }
+  .btn-danger {
+    @apply border border-bad/40 bg-white text-bad hover:bg-bad-soft;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .field {
+    @apply w-full rounded-lg border border-line-strong bg-white px-3 py-2 text-[15px] outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+}
