@@ -12,12 +12,22 @@ export async function testDatabase(): Promise<TestDb> {
   const pg = await startThrowawayPostgres();
   try {
     await pg.createDatabase("test");
-    await migrate(pg.url("test"), () => {});
-    process.env.DATABASE_URL = pg.url("test");
+    // Hosted databases don't hand out a superuser, so neither do the tests: the app and the
+    // migrations run as an owner with only the powers a service such as Neon gives.
+    const setup = new Client({ connectionString: pg.url("test") });
+    await setup.connect();
+    await setup.query("CREATE ROLE hosted_owner LOGIN PASSWORD 'local-only' NOSUPERUSER CREATEROLE CREATEDB NOBYPASSRLS");
+    await setup.query("ALTER DATABASE test OWNER TO hosted_owner");
+    await setup.end();
+    const owner = new URL(pg.url("test"));
+    owner.username = "hosted_owner";
+    await migrate(owner.href, () => {});
+    await migrate(owner.href, () => {}); // running it again changes nothing
+    process.env.DATABASE_URL = owner.href;
     process.env.DATABASE_POOL_MAX = "40";
     process.env.APP_SECRET = "test-secret-that-is-long-enough-to-use";
     delete process.env.STRIPE_SECRET_KEY;
-    /** Connected as the database owner: sees everything, for checking what was stored. */
+    /** Connected as a superuser: sees everything, for checking what was stored. */
     const admin = new Client({ connectionString: pg.url("test") });
     await admin.connect();
     return {
